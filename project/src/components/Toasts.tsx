@@ -16,7 +16,7 @@ export function Toasts() {
       {toasts.map((t) => (
         <div
           key={t.id}
-          className="toast-in card-base relative flex items-start gap-3 px-4 py-3 shadow-2xl min-w-[240px] overflow-hidden"
+          className="toast-in card-base flex items-start gap-3 px-4 py-3 shadow-2xl min-w-[240px] overflow-hidden"
           style={{ borderRadius: 16, borderWidth: 1, borderColor: 'var(--border)', borderStyle: 'solid' }}
         >
           <span className="mt-0.5 shrink-0">

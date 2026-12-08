@@ -76,8 +76,6 @@ export function NewThreadModal({ initialSection, onClose }: Props) {
       microphone: section === 'teammates' ? mic : null,
       contact: section === 'teammates' ? autoContact : null,
       status: 'pending',
-      mod_verdict: null,
-      mod_checked_at: null,
       author_id: profile.id,
     });
     // XP за тему + ачивка «Тиммейт мечты» через саму анкету
