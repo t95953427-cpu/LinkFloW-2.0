@@ -3,7 +3,7 @@ import { db_api } from '@/lib/db';
 import type { User } from '@/lib/db';
 import { useSession } from '@/lib/store';
 import { AuthModal } from './AuthModal';
-import { Link2, Sun, Moon, Wallet, User as UserIcon, LogOut, ShieldAlert, Settings, Mail } from 'lucide-react';
+import { Link2, Sun, Moon, Wallet, User as UserIcon, LogOut, ShieldAlert, Settings, Mail, BadgeCheck } from 'lucide-react';
 
 export function Header({
   onOpenProfile,
@@ -13,6 +13,7 @@ export function Header({
   onOpenAuth,
   unread,
   pendingCount,
+  showAdmin,
 }: {
   onOpenProfile: () => void;
   onOpenAdmin: () => void;
@@ -21,6 +22,7 @@ export function Header({
   onOpenAuth: () => void;
   unread: number;
   pendingCount: number;
+  showAdmin: boolean;
 }) {
   const { profile, setProfile } = useSession();
   const [theme, setTheme] = useState<'dark' | 'light'>(
@@ -71,7 +73,7 @@ export function Header({
 
             {profile && (
               <button
-                className="relative p-2 rounded-xl border border-soft text-dim hover:text-main transition-colors"
+                className="relative p-2 rounded-xl border border-soft text-dim hover:text-main transition-colors active:scale-95"
                 onClick={onOpenDm}
                 aria-label="Личные сообщения"
               >
@@ -87,8 +89,27 @@ export function Header({
               </button>
             )}
 
+            {showAdmin && (
+              <button
+                className="relative flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 hover:text-red-300 transition-all active:scale-95"
+                onClick={onOpenAdmin}
+                aria-label="Админ-панель"
+                title="Админ-панель"
+              >
+                <ShieldAlert size={16} />
+                {pendingCount > 0 && (
+                  <span
+                    className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold text-white flex items-center justify-center pulse-soft"
+                    style={{ background: '#ef4444' }}
+                  >
+                    {pendingCount > 9 ? '9+' : pendingCount}
+                  </span>
+                )}
+              </button>
+            )}
+
             <button
-              className="p-2 rounded-xl border border-soft text-dim hover:text-main transition-colors"
+              className="p-2 rounded-xl border border-soft text-dim hover:text-main transition-all active:scale-95"
               onClick={onOpenSettings}
               aria-label="Настройки"
             >
@@ -96,7 +117,7 @@ export function Header({
             </button>
 
             <button
-              className="p-2 rounded-xl border border-soft text-dim hover:text-main transition-colors"
+              className="p-2 rounded-xl border border-soft text-dim hover:text-main transition-all active:scale-95"
               onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
               aria-label="Переключить тему"
             >
@@ -106,12 +127,13 @@ export function Header({
             {profile ? (
               <div className="relative">
                 <button
-                  className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-full border border-soft bg-card hover:border-accent transition-all"
+                  className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-full border border-soft bg-card hover:border-accent transition-all active:scale-95"
                   onClick={() => setMenuOpen(!menuOpen)}
                 >
                   <AvatarMini profile={profile} />
-                  <span className="text-xs font-semibold text-main hidden sm:block max-w-[90px] truncate">
+                  <span className="text-xs font-semibold text-main hidden sm:block max-w-[90px] truncate flex items-center gap-1">
                     {profile.nickname}
+                    {showAdmin && <BadgeCheck size={12} className="text-sky-400 shrink-0" />}
                   </span>
                 </button>
                 {menuOpen && (
@@ -135,14 +157,14 @@ export function Header({
                           </span>
                         )}
                       </button>
-                      {profile.is_admin && (
+                      {showAdmin && (
                         <button
-                          className="w-full flex items-center gap-2 px-3.5 py-2 text-sm text-dim hover:text-main transition-colors"
+                          className="w-full flex items-center gap-2 px-3.5 py-2 text-sm text-red-400 hover:text-red-300 transition-colors"
                           onClick={() => { setMenuOpen(false); onOpenAdmin(); }}
                         >
-                          <ShieldAlert size={15} /> Модерация
+                          <ShieldAlert size={15} /> Админ-панель
                           {pendingCount > 0 && (
-                            <span className="ml-auto text-[10px] font-bold text-white rounded-full px-1.5 py-0.5" style={{ background: '#ef4444' }}>
+                            <span className="ml-auto text-[10px] font-bold text-white rounded-full px-1.5 py-0.5 pulse-soft" style={{ background: '#ef4444' }}>
                               {pendingCount}
                             </span>
                           )}
@@ -165,7 +187,7 @@ export function Header({
                 )}
               </div>
             ) : (
-              <button className="btn-accent px-4 py-2 text-sm" onClick={() => setAuthOpen(true)}>
+              <button className="btn-accent px-4 py-2 text-sm active:scale-95" onClick={() => setAuthOpen(true)}>
                 Войти
               </button>
             )}

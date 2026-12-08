@@ -83,7 +83,7 @@ export function ProfileModal({ profile: initial, threads, comments, onClose, onO
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm p-0 sm:p-4" onClick={onClose}>
-      <div className="card-base fade-up w-full max-w-2xl mx-auto my-0 sm:my-8 sm:rounded-[22px] rounded-none overflow-hidden" onClick={(e) => e.stopPropagation()}>
+      <div className="card-base modal-spring w-full max-w-2xl mx-auto my-0 sm:my-8 sm:rounded-[22px] rounded-none overflow-hidden" onClick={(e) => e.stopPropagation()}>
         {/* обложка: строго задний слой z-0 */}
         <div className="relative z-0 h-36 sm:h-44">
           {profile.cover_image ? (

@@ -55,14 +55,19 @@ body {
 
 .btn-accent {
   background: var(--user-accent, var(--accent));
-  color: #ffffff;
+  color: var(--accent-fg);
   border-radius: 12px;
   font-weight: 600;
   transition: opacity 0.2s ease, transform 0.15s ease;
+  transform: translateZ(0);
 }
 .btn-accent:hover { opacity: 0.85; }
-.btn-accent:active { transform: scale(0.97); }
+.btn-accent:active { transform: scale(0.95); }
 .btn-accent:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+/* пружинистое нажатие для любых кнопок и тегов игр */
+.chip:active { transform: scale(0.95); }
+.chip { transition: all 0.15s ease, transform 0.15s ease; }
 
 .chip {
   border: 1px solid var(--border);
@@ -76,7 +81,7 @@ body {
 .chip:hover { color: var(--text); border-color: var(--text-dim); }
 .chip.active {
   background: var(--user-accent, var(--accent));
-  color: #ffffff;
+  color: var(--accent-fg);
   border-color: var(--user-accent, var(--accent));
 }
 
@@ -94,6 +99,10 @@ body {
 
 .hover-lift { transition: transform 0.25s cubic-bezier(0.22,1,0.36,1), border-color 0.25s ease, background 0.2s ease; }
 .hover-lift:hover { transform: translateY(-3px); border-color: var(--text-dim); }
+
+/* ветка комментариев: плавное скрытие с анимацией прозрачности */
+.branch-hidden { opacity: 0; max-height: 0; }
+.branch-shown { opacity: 1; max-height: 4000px; }
 
 /* ---------- animations ---------- */
 @keyframes fade-up {
@@ -138,6 +147,105 @@ body {
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 .modal-in { animation: modal-in 0.28s cubic-bezier(0.22,1,0.36,1); }
+
+/* пружинистое открытие модалок + размытие фона */
+@keyframes modal-spring {
+  from { opacity: 0; transform: translateY(8px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.modal-spring { animation: modal-spring 0.25s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+@keyframes modal-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.modal-fade { animation: modal-fade 0.2s ease both; }
+
+/* каскадное появление карточек ленты */
+@keyframes stagger-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.stagger-item { animation: stagger-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+/* мягкая контурная подсветка карточки при наведении */
+.hover-glow {
+  transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.25s cubic-bezier(0.22,1,0.36,1);
+}
+.hover-glow:hover {
+  border-color: color-mix(in srgb, var(--user-accent, var(--accent)) 55%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--user-accent, var(--accent)) 35%, transparent), 0 8px 24px rgba(0,0,0,0.25);
+}
+
+/* импульсный подскок иконки лайка/закладки */
+@keyframes icon-bounce {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.35); }
+  70% { transform: scale(0.92); }
+  100% { transform: scale(1); }
+}
+.icon-bounce { animation: icon-bounce 0.45s cubic-bezier(0.22,1,0.36,1); }
+
+@keyframes ring-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--user-accent, var(--accent)) 60%, transparent); }
+  100% { box-shadow: 0 0 0 10px transparent; }
+}
+.ring-pulse { animation: ring-pulse 0.5s ease-out; }
+
+/* плавное сворачивание веток комментариев */
+.branch-collapse {
+  overflow: hidden;
+  transition: height 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+}
+
+/* световой импульс по стрелке ветки */
+@keyframes arrow-glow {
+  0% { filter: drop-shadow(0 0 0 transparent); }
+  50% { filter: drop-shadow(0 0 6px var(--user-accent, var(--accent))); }
+  100% { filter: drop-shadow(0 0 0 transparent); }
+}
+.arrow-glow:hover { animation: arrow-glow 0.8s ease; }
+
+/* скользящий индикатор вкладок */
+@keyframes slide-indicator-in {
+  from { opacity: 0.4; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+.slide-indicator { animation: slide-indicator-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+/* shimmer на кнопке ежедневного бонуса */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.shimmer-btn {
+  position: relative;
+  overflow: hidden;
+}
+.shimmer-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,0.45) 50%, transparent 60%);
+  background-size: 200% 100%;
+  animation: shimmer 2.2s linear infinite;
+  pointer-events: none;
+}
+
+/* взлетающая монетка +LP */
+@keyframes coin-fly {
+  0% { opacity: 0; transform: translateY(0) scale(0.8); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-56px) scale(1.15); }
+}
+.coin-fly { animation: coin-fly 1.1s cubic-bezier(0.22,1,0.36,1) both; }
+
+/* полоска таймера закрытия toast */
+@keyframes toast-timer {
+  from { width: 100%; }
+  to { width: 0%; }
+}
+.toast-timer { animation: toast-timer 4s linear forwards; transform-origin: left; }
 
 @keyframes pulse-soft {
   0%, 100% { opacity: 1; }

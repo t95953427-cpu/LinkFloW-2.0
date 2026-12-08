@@ -66,7 +66,7 @@ export function DmModal({ initialPeerId, onClose, onOpenProfile }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm p-0 sm:p-4" onClick={onClose}>
-      <div className="card-base fade-up w-full max-w-2xl mx-auto my-0 sm:my-8 sm:rounded-[22px] rounded-none overflow-hidden flex flex-col" style={{ height: 'min(80vh, 640px)' }} onClick={(e) => e.stopPropagation()}>
+      <div className="card-base modal-spring w-full max-w-2xl mx-auto my-0 sm:my-8 sm:rounded-[22px] rounded-none overflow-hidden flex flex-col" style={{ height: 'min(80vh, 640px)' }} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between p-4 border-b border-soft">
           <h2 className="text-lg font-extrabold text-main">Личные сообщения</h2>
           <button onClick={onClose} className="text-dim hover:text-main"><X size={20} /></button>

@@ -33,6 +33,7 @@ export function WalletWidget() {
   const [remaining, setRemaining] = useState(msUntilNextBonus(profile?.last_bonus_at ?? null));
   const [shopOpen, setShopOpen] = useState(false);
   const [claiming, setClaiming] = useState(false);
+  const [coinFx, setCoinFx] = useState<{ id: number; amount: number } | null>(null);
 
   useEffect(() => {
     const t = setInterval(() => setRemaining(msUntilNextBonus(profile?.last_bonus_at ?? null)), 1000);
@@ -60,6 +61,7 @@ export function WalletWidget() {
       return;
     }
     setProfile(u);
+    setCoinFx({ id: Date.now(), amount: earned });
     pushToast({ kind: 'coin', title: streakBonus ? `Серия ${newStreak} дней!` : 'Ежедневный бонус', body: `+${earned} LinkPoints${streakBonus ? ' (включая +10 за серию)' : ''}` });
   };
 
@@ -82,6 +84,15 @@ export function WalletWidget() {
 
   return (
     <div className="card-base p-4 overflow-hidden relative">
+      {coinFx && (
+        <span
+          key={coinFx.id}
+          className="coin-fly absolute right-6 top-8 text-sm font-extrabold text-yellow-400 pointer-events-none z-10"
+          onAnimationEnd={() => setCoinFx(null)}
+        >
+          🪙 +{coinFx.amount} LP
+        </span>
+      )}
       <div className="relative">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
@@ -113,7 +124,7 @@ export function WalletWidget() {
         </div>
 
         <button
-          className="btn-accent w-full py-2.5 text-sm flex items-center justify-center gap-2"
+          className={`btn-accent w-full py-2.5 text-sm flex items-center justify-center gap-2 ${canClaim ? 'shimmer-btn' : ''}`}
           disabled={!canClaim || claiming}
           onClick={claim}
         >

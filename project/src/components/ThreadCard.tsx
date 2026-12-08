@@ -43,9 +43,11 @@ export function ThreadCard({
   onBookmark: () => void;
 }) {
   const [reportOpen, setReportOpen] = useState(false);
+  const [likeBounce, setLikeBounce] = useState(0);
+  const [bmBounce, setBmBounce] = useState(0);
 
   return (
-    <article className="card-base hover-lift feed-card p-4 cursor-pointer" onClick={onOpen}>
+    <article className="card-base hover-glow feed-card p-4 cursor-pointer" onClick={onOpen}>
       <div className="flex items-center gap-2 mb-2 flex-wrap">
         <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-accent-soft text-accent">{thread.game}</span>
         {premium && (
@@ -85,25 +87,27 @@ export function ThreadCard({
         <Nickname profile={thread.author} />
         <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
           <button
-            className={`flex items-center gap-1 text-xs px-2 py-1 rounded-lg transition-colors ${myVote === 1 ? 'text-emerald-400 bg-emerald-500/10' : 'text-dim hover:text-main'}`}
-            onClick={() => onVote(myVote === 1 ? -1 : 1)}
+            className={`flex items-center gap-1 text-xs px-2 py-1 rounded-lg transition-all active:scale-95 ${myVote === 1 ? 'text-emerald-400 bg-emerald-500/10' : 'text-dim hover:text-main'}`}
+            onClick={() => { setLikeBounce((n) => n + 1); onVote(myVote === 1 ? -1 : 1); }}
             title="Плюс в карму"
           >
-            <ThumbsUp size={12} /> {score}
+            <span key={likeBounce} className={`inline-flex ${likeBounce ? 'icon-bounce' : ''}`}><ThumbsUp size={12} /></span> {score}
           </button>
           <button
-            className={`flex items-center gap-1 text-xs px-2 py-1 rounded-lg transition-colors ${myVote === -1 ? 'text-red-400 bg-red-500/10' : 'text-dim hover:text-main'}`}
-            onClick={() => onVote(myVote === -1 ? 1 : -1)}
+            className={`flex items-center gap-1 text-xs px-2 py-1 rounded-lg transition-all active:scale-95 ${myVote === -1 ? 'text-red-400 bg-red-500/10' : 'text-dim hover:text-main'}`}
+            onClick={() => { setLikeBounce((n) => n + 1); onVote(myVote === -1 ? 1 : -1); }}
             title="Минус в карму"
           >
             <ThumbsDown size={12} />
           </button>
           <button
-            className={`p-1.5 rounded-lg transition-colors ${bookmarked ? 'text-yellow-400' : 'text-dim hover:text-main'}`}
-            onClick={onBookmark}
+            className={`p-1.5 rounded-lg transition-all active:scale-95 ${bookmarked ? 'text-yellow-400' : 'text-dim hover:text-main'}`}
+            onClick={() => { setBmBounce((n) => n + 1); onBookmark(); }}
             title="Сохранить в закладки"
           >
-            <Bookmark size={14} fill={bookmarked ? 'currentColor' : 'none'} />
+            <span key={bmBounce} className={`inline-flex ${bmBounce ? 'icon-bounce ring-pulse rounded-lg' : ''}`}>
+              <Bookmark size={14} fill={bookmarked ? 'currentColor' : 'none'} />
+            </span>
           </button>
           <button
             className="p-1.5 rounded-lg text-dim hover:text-red-400 transition-colors"

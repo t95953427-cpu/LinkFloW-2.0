@@ -86,7 +86,7 @@ export function ReplyModal({ thread, parent, onClose }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4" onClick={onClose}>
-      <div className="card-base fade-up w-full max-w-lg p-5 sm:rounded-[22px] rounded-b-none" onClick={(e) => e.stopPropagation()}>
+      <div className="card-base modal-spring w-full max-w-lg p-5 sm:rounded-[22px] rounded-b-none" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-3">
           <h3 className="font-bold text-main text-sm sm:text-base">
             Ответ {parent ? 'на комментарий' : `в «${thread.title.slice(0, 30)}…»`}

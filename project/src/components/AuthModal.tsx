@@ -71,8 +71,8 @@ export function AuthModal({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onClick={onClose}>
-      <div className="card-base fade-up w-full max-w-sm p-6 max-h-[90vh] overflow-y-auto" style={{ borderRadius: 22 }} onClick={(e) => e.stopPropagation()}>
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md modal-fade" onClick={onClose}>
+      <div className="card-base modal-spring w-full max-w-sm p-6 max-h-[90vh] overflow-y-auto" style={{ borderRadius: 22 }} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-lg font-bold text-main">{mode === 'login' ? 'Вход' : 'Регистрация'}</h2>
           <button onClick={onClose} className="text-dim hover:text-main transition-colors"><X size={20} /></button>

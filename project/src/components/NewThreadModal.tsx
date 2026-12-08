@@ -89,7 +89,7 @@ export function NewThreadModal({ initialSection, onClose }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4 overflow-y-auto" onClick={onClose}>
-      <div className="card-base fade-up w-full max-w-lg p-5 sm:rounded-[22px] rounded-b-none my-0 sm:my-8 max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+      <div className="card-base modal-spring w-full max-w-lg p-5 sm:rounded-[22px] rounded-b-none my-0 sm:my-8 max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-bold text-main">Новая тема</h3>
           <button onClick={onClose} className="text-dim hover:text-main"><X size={18} /></button>

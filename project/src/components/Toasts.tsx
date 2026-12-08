@@ -16,8 +16,8 @@ export function Toasts() {
       {toasts.map((t) => (
         <div
           key={t.id}
-          className="toast-in card-base flex items-start gap-3 px-4 py-3 shadow-2xl min-w-[240px]"
-          style={{ borderRadius: 16 }}
+          className="toast-in card-base flex items-start gap-3 px-4 py-3 shadow-2xl min-w-[240px] overflow-hidden"
+          style={{ borderRadius: 16, borderWidth: 1, borderColor: 'var(--border)', borderStyle: 'solid' }}
         >
           <span className="mt-0.5 shrink-0">
             {t.kind === 'coin' && <Coins size={18} className="text-yellow-400" />}
@@ -28,6 +28,10 @@ export function Toasts() {
             <div className="text-sm font-semibold text-main">{t.title}</div>
             {t.body && <div className="text-xs text-dim mt-0.5">{t.body}</div>}
           </div>
+          <span
+            className="toast-timer absolute bottom-0 left-0 h-[3px] rounded-full"
+            style={{ background: t.kind === 'coin' ? '#facc15' : t.kind === 'error' ? '#ef4444' : 'var(--user-accent, var(--accent))' }}
+          />
         </div>
       ))}
     </div>

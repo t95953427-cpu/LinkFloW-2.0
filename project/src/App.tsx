@@ -181,11 +181,6 @@ export default function App() {
     }).map(withAuthor);
   }, [threads, comments, tab, gameFilter, profiles, profile, search, sort]);
 
-  const pendingPosts = useMemo(
-    () => threads.filter((t) => t.status !== 'approved').map(withAuthor),
-    [threads, profiles]
-  );
-
   const commentCount = useCallback(
     (threadId: string) => comments.filter((c) => c.thread_id === threadId && c.status !== 'hidden').length,
     [comments]
