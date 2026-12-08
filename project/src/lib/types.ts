@@ -1,5 +1,18 @@
 export type Section = 'chat' | 'teammates';
 
+// Аккаунт владельца: только он видит Админ-панель.
+export const ADMIN_USERNAMES = ['LFWofficial'];
+export const ADMIN_EMAILS: string[] = [];
+
+export function isAdminUser(u: { username: string; email: string; is_admin?: boolean; role?: string } | null | undefined): boolean {
+  if (!u) return false;
+  if (u.is_admin || u.role === 'admin') return true;
+  const un = u.username.replace(/^@/, '').toLowerCase();
+  if (ADMIN_USERNAMES.map((x) => x.replace(/^@/, '').toLowerCase()).includes(un)) return true;
+  if (u.email && ADMIN_EMAILS.map((x) => x.toLowerCase()).includes(u.email.toLowerCase())) return true;
+  return false;
+}
+
 export const GAMES = [
   'CS2', 'Dota 2', 'Valorant', 'Minecraft', 'Roblox', 'Brawl Stars',
   'Genshin Impact', 'Fortnite', 'Apex Legends', 'GTA V', 'PUBG', 'Rust',
@@ -9,12 +22,12 @@ export const GAMES = [
 ] as const;
 
 export const RULES: string[] = [
-  'Уважайте друг друга: оскорбления, угрозы и травля запрещены.',
+  'Уважайте друг друга: тяжёлые оскорбления, угрозы и травля запрещены.',
+  'Обычный игровой мат и эмоции разрешены — бан-ворды (расизм, дискриминация, призывы к насилию) нет.',
   'Запрещён спам и флуд: не публикуйте бессмысленные сообщения и не создавайте одинаковые темы.',
   'Реклама сторонних сервисов без согласования с администрацией запрещена.',
   'Скам, фишинг и любые попытки обмана пользователей приведут к перманентной блокировке.',
   'Запрещена публикация NSFW-контента: изображений и текстов 18+.',
-  'Токсичность в любой форме (пассивная агрессия, провокации) наказывается предупреждением.',
   'Новичкам запрещено создавать темы в разделе «Поиск тиммейтов» до 10 сообщений на форуме.',
   'Новичкам запрещено прикреплять изображения в темах до статуса «Проверенный».',
   'Ссылки на внешние ресурсы разрешены только в профиле и через медиа-хостинги (imgur, youtube).',

@@ -18,6 +18,9 @@ export interface User {
   cover_darken: number;
   status: 'new' | 'verified';
   is_admin: boolean;
+  role: 'user' | 'admin';
+  banned: boolean;
+  muted_until: string | null;
   coins: number;
   xp: number;
   presence: Presence;
@@ -37,6 +40,8 @@ export interface User {
   created_at: string;
 }
 
+export type ModVerdict = 'ok' | 'spam' | 'ads' | 'toxic' | 'error' | null;
+
 export interface Thread {
   id: string;
   section: 'chat' | 'teammates';
@@ -49,6 +54,8 @@ export interface Thread {
   microphone: string | null;
   contact: string | null;
   status: PostStatus;
+  mod_verdict: ModVerdict;
+  mod_checked_at: string | null;
   author_id: string;
   upvotes: string[];
   downvotes: string[];
@@ -63,6 +70,8 @@ export interface Comment {
   body: string;
   image: string | null;
   status: PostStatus;
+  mod_verdict: ModVerdict;
+  mod_checked_at: string | null;
   created_at: string;
 }
 
@@ -113,6 +122,15 @@ function emptyDb(): Db {
   return { users: [], threads: [], comments: [], dms: [], reports: [], modLog: [], rulesAcceptedBy: [], seeded: false };
 }
 
+// первый зарегистрированный пользователь локального режима получает права admin
+function grantFirstAdmin(db: Db) {
+  if (!db.users.length) return;
+  if (!db.users.some((u) => u.is_admin || u.role === 'admin')) {
+    db.users[0].is_admin = true;
+    db.users[0].role = 'admin';
+  }
+}
+
 let cache: Db | null = null;
 
 function load(): Db {
@@ -160,7 +178,7 @@ function seed(db: Db) {
   const mk = (n: string, un: string, em: string, days: number, coins: number, admin = false, verified = false): User => ({
     id: uid(), nickname: n, username: un, email: em, password: 'demo1234',
     avatar: '', cover_image: null, cover_darken: 35,
-    status: verified ? 'verified' : 'new', is_admin: admin, coins, xp: days * 40,
+    status: verified ? 'verified' : 'new', is_admin: admin, role: admin ? 'admin' : 'user', banned: false, muted_until: null, coins, xp: days * 40,
     presence: 'online', online_visible: true, hide_from_newbies: false, dm_policy: 'all',
     discord: '', telegram: '', bookmarks: [], reputation: days * 2, voted_post_ids: [],
     streak: 1, last_bonus_at: null, last_post_at: null, purchases: [], cosmetics: {},
@@ -168,6 +186,7 @@ function seed(db: Db) {
   });
 
   db.users = [
+    mk('LFWofficial', 'LFWofficial', 'lfw.official@linkflow.gg', 365, 9999, true, true),
     mk('AdminFlow', 'adminflow', 'admin@linkflow.gg', 60, 2400, true, true),
     mk('ShadowFox', 'shadowfox', 'fox@linkflow.gg', 40, 850, false, true),
     mk('NeoRampage', 'neorampage', 'neo@linkflow.gg', 25, 610, false, true),
@@ -187,7 +206,8 @@ function seed(db: Db) {
     for (let i = 0; i < votes % (names.length + 1); i++) up.push(db.users[i].id);
     return {
       id: uid(), section, game, title, body, image: null, game_rank: null, play_time: null,
-      microphone: null, contact: null, status, author_id: byName[author].id,
+      microphone: null, contact: null, status, mod_verdict: status === 'approved' ? 'ok' : null, mod_checked_at: status === 'approved' ? iso(minAgo) : null,
+      author_id: byName[author].id,
       upvotes: up, downvotes: [], created_at: iso(minAgo),
     };
   };
@@ -206,7 +226,7 @@ function seed(db: Db) {
   ): Comment => {
     const cm: Comment = {
       id: uid(), thread_id: db.threads[threadIdx].id, parent_id: parent?.id ?? null,
-      author_id: byName[author].id, body, image: null, status: 'approved', created_at: iso(minAgo),
+      author_id: byName[author].id, body, image: null, status: 'approved', mod_verdict: 'ok', mod_checked_at: iso(minAgo), created_at: iso(minAgo),
     };
     db.comments.push(cm);
     return cm;
@@ -300,10 +320,12 @@ export const db_api = {
     if (db.users.some((u) => stripAt(u.username) === un)) return { error: 'Этот @username уже занят' };
     if (db.users.some((u) => u.email.toLowerCase() === em)) return { error: 'Этот email уже зарегистрирован' };
     if (db.users.some((u) => u.nickname.toLowerCase() === nickname.trim().toLowerCase())) return { error: 'Этот никнейм уже занят' };
+    grantFirstAdmin(db);
+    const first = db.users.length === 0;
     const user: User = {
       id: uid(), nickname: nickname.trim(), username: un, email: em, password,
       avatar: '', cover_image: null, cover_darken: 35,
-      status: 'new', is_admin: false, coins: 50, xp: 0,
+      status: 'new', is_admin: first, role: first ? 'admin' : 'user', banned: false, muted_until: null, coins: 50, xp: 0,
       presence: 'online', online_visible: true, hide_from_newbies: false, dm_policy: 'all',
       discord: '', telegram: '', bookmarks: [], reputation: 0, voted_post_ids: [],
       streak: 1, last_bonus_at: null, last_post_at: null, purchases: [], cosmetics: {},
@@ -351,6 +373,7 @@ export const db_api = {
       patch.username = un;
     }
     db.users[i] = { ...db.users[i], ...patch };
+    grantFirstAdmin(db);
     save(db);
     return db.users[i];
   },
@@ -368,6 +391,17 @@ export const db_api = {
     db.threads.unshift(thread);
     save(db);
     return thread;
+  },
+
+  oldestPending(): { type: 'thread' | 'comment'; post: Thread | Comment } | null {
+    const db = load();
+    const pend = (x: Thread | Comment) => x.status === 'pending' && x.mod_checked_at === null;
+    const t = db.threads.filter(pend).sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at))[0];
+    const c = db.comments.filter(pend).sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at))[0];
+    if (!t && !c) return null;
+    if (!t) return { type: 'comment', post: c! };
+    if (!c) return { type: 'thread', post: t! };
+    return new Date(t.created_at) < new Date(c.created_at) ? { type: 'thread', post: t } : { type: 'comment', post: c };
   },
 
   updateThread(id: string, patch: Partial<Thread>) {
@@ -407,6 +441,10 @@ export const db_api = {
     const afterLvl = xpForLevel(db.users[i].xp).lvl;
     save(db);
     return { user: db.users[i], leveledTo: afterLvl > beforeLvl ? afterLvl : undefined };
+  },
+
+  isMuted(u: User): boolean {
+    return !!u.muted_until && new Date(u.muted_until).getTime() > Date.now();
   },
 
   vote(userId: string, threadId: string, dir: 1 | -1): User | null {
@@ -527,6 +565,9 @@ export const SUPPORT_USER: User = {
   cover_darken: 35,
   status: 'verified',
   is_admin: false,
+  role: 'user',
+  banned: false,
+  muted_until: null,
   coins: 0,
   xp: 0,
   presence: 'online',

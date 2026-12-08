@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { db_api, onChange, SUPPORT_USER_ID, type User, type Thread, type Comment } from '@/lib/db';
 import { useSession, useUI } from '@/lib/store';
+import { isAdminUser } from '@/lib/types';
 import type { Section } from '@/lib/types';
 import { Header } from '@/components/Header';
 import { WalletWidget } from '@/components/WalletWidget';
@@ -81,19 +82,17 @@ export default function App() {
     };
   }, []);
 
-  // фоновая ИИ-модерация: старейший pending каждые 48 секунд
+  // фоновая ИИ-модерация: один пост из очереди каждые 48 секунд (лимит ~1 запрос / 45 сек)
   useEffect(() => {
+    let busy = false;
     const tick = async () => {
-      const pendingThreads = threads.filter((t) => t.status === 'pending');
-      const pendingComments = comments.filter((c) => c.status === 'pending');
-      const oldestThread = pendingThreads[pendingThreads.length - 1];
-      const oldestComment = pendingComments[pendingComments.length - 1];
-      const oldest = !oldestThread ? oldestComment
-        : !oldestComment ? oldestThread
-        : (new Date(oldestThread.created_at) < new Date(oldestComment.created_at) ? oldestThread : oldestComment);
+      if (busy || document.hidden) return;
+      const oldest = db_api.oldestPending();
       if (!oldest) return;
-      const isThread = 'section' in oldest;
-      const text = isThread ? `${oldest.title}. ${oldest.body}` : oldest.body;
+      busy = true;
+      const { type, post } = oldest;
+      const isThread = type === 'thread';
+      const text = isThread ? `${(post as Thread).title}. ${(post as Thread).body}` : (post as Comment).body;
       try {
         const resp = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/moderate-post`, {
           method: 'POST',
@@ -102,31 +101,35 @@ export default function App() {
         });
         const json = await resp.json().catch(() => null);
         const verdict: string = json?.verdict ?? 'error';
+        const checkedAt = new Date().toISOString();
         if (verdict === 'ok') {
-          if (isThread) db_api.updateThread(oldest.id, { status: 'approved' });
-          else db_api.updateComment(oldest.id, { status: 'approved' });
+          if (isThread) db_api.updateThread(post.id, { status: 'approved', mod_verdict: 'ok', mod_checked_at: checkedAt });
+          else db_api.updateComment(post.id, { status: 'approved', mod_verdict: 'ok', mod_checked_at: checkedAt });
         } else {
-          // скрыть и отправить ЛС от Техподдержки
-          if (isThread) db_api.updateThread(oldest.id, { status: 'hidden' });
-          else db_api.updateComment(oldest.id, { status: 'hidden' });
-          const author = db_api.all().users.find((u) => u.id === oldest.author_id);
+          // ИИ не удаляет сам: пост остаётся скрытым «На проверке» и уходит в Админку
+          if (isThread) db_api.updateThread(post.id, { status: 'pending', mod_verdict: verdict, mod_checked_at: checkedAt });
+          else db_api.updateComment(post.id, { status: 'pending', mod_verdict: verdict, mod_checked_at: checkedAt });
+          const author = db_api.all().users.find((u) => u.id === post.author_id);
           if (author) {
-            const themeName = isThread ? (oldest as Thread).title : 'ваш комментарий';
+            const themeName = isThread ? (post as Thread).title : 'ваш комментарий';
             db_api.sendDm(
               SUPPORT_USER_ID,
               author.id,
-              `Привет! Твоё сообщение в теме "${themeName}" скрыто на проверку, так как система обнаружила в нём злые слова / нарушение правил. Пожалуйста, общайся дружелюбнее, чтобы не получить бан`
+              `Привет! Твоё сообщение в теме "${themeName}" отправлено на ручную проверку модератору, так как ИИ заметил в нём запрещённые слова (бан-ворды) или нарушение правил. Обычные эмоции разрешены, но бан-ворды и оскорбления у нас под запретом!`
             );
           }
+          db_api.addModLog(type, post.id, verdict);
         }
-        db_api.addModLog(isThread ? 'thread' : 'comment', oldest.id, verdict);
       } catch {
         // сетевая ошибка: пост остаётся в очереди
+      } finally {
+        busy = false;
       }
     };
     const iv = setInterval(tick, 48_000);
-    return () => clearInterval(iv);
-  }, [threads, comments]);
+    const t0 = setTimeout(tick, 3000);
+    return () => { clearInterval(iv); clearTimeout(t0); };
+  }, []);
 
   const withAuthor = (t: Thread): Thread & { author?: User } => ({ ...t, author: profiles.get(t.author_id) });
   const withAuthorC = (c: Comment): Comment & { author?: User } => ({ ...c, author: profiles.get(c.author_id) });
@@ -137,6 +140,8 @@ export default function App() {
       + db_api.all().reports.filter((r) => !r.resolved).length,
     [threads, comments]
   );
+
+  const isAdmin = isAdminUser(profile);
 
   const visibleThreads = useMemo(() => {
     const me = profile;
@@ -216,7 +221,8 @@ export default function App() {
         onOpenSettings={() => setSettingsOpen(true)}
         onOpenAuth={() => setAuthOpen(true)}
         unread={unread}
-        pendingCount={profile?.is_admin ? pendingCount : 0}
+        pendingCount={isAdmin ? pendingCount : 0}
+        showAdmin={isAdmin}
       />
 
       <main className="max-w-6xl mx-auto px-4 py-5">
@@ -279,27 +285,29 @@ export default function App() {
                     {tab === 'bookmarks' ? 'Закладок пока нет — жмите флажок «Сохранить» на темах.' : 'Тем пока нет — станьте первым!'}
                   </div>
                 ) : (
-                  visibleThreads.map((t: any) => (
-                    <ThreadCard
-                      key={t.id}
-                      thread={t}
-                      commentCount={commentCount(t.id)}
-                      premium={profiles.get(t.author_id)?.purchases.includes('premium') ?? false}
-                      bookmarked={profile?.bookmarks.includes(t.id) ?? false}
-                      score={t.upvotes.length - t.downvotes.length}
-                      myVote={profile ? (t.upvotes.includes(profile.id) ? 1 : t.downvotes.includes(profile.id) ? -1 : 0) : 0}
-                      onVote={(dir: 1 | -1) => {
-                        if (!profile) { setAuthOpen(true); return; }
-                        db_api.vote(profile.id, t.id, dir);
-                        refreshProfile();
-                      }}
-                      onBookmark={() => {
-                        if (!profile) { setAuthOpen(true); return; }
-                        db_api.toggleBookmark(profile.id, t.id);
-                        refreshProfile();
-                      }}
-                      onOpen={() => setView({ v: 'thread', thread: t })}
-                    />
+                  visibleThreads.map((t: any, i: number) => (
+                    <div key={t.id} className="stagger-item" style={{ animationDelay: `${Math.min(i * 60, 400)}ms` }}>
+                      <ThreadCard
+                        key={t.id}
+                        thread={t}
+                        commentCount={commentCount(t.id)}
+                        premium={profiles.get(t.author_id)?.purchases.includes('premium') ?? false}
+                        bookmarked={profile?.bookmarks.includes(t.id) ?? false}
+                        score={t.upvotes.length - t.downvotes.length}
+                        myVote={profile ? (t.upvotes.includes(profile.id) ? 1 : t.downvotes.includes(profile.id) ? -1 : 0) : 0}
+                        onVote={(dir: 1 | -1) => {
+                          if (!profile) { setAuthOpen(true); return; }
+                          db_api.vote(profile.id, t.id, dir);
+                          refreshProfile();
+                        }}
+                        onBookmark={() => {
+                          if (!profile) { setAuthOpen(true); return; }
+                          db_api.toggleBookmark(profile.id, t.id);
+                          refreshProfile();
+                        }}
+                        onOpen={() => setView({ v: 'thread', thread: t })}
+                      />
+                    </div>
                   ))
                 )}
               </div>
@@ -368,9 +376,9 @@ export default function App() {
           onOpenProfile={openProfile}
         />
       )}
-      {view.v === 'admin' && profile?.is_admin && (
+      {view.v === 'admin' && isAdmin && (
         <AdminModal
-          threads={pendingPosts}
+          threads={threads.filter((t) => t.status !== 'approved').map(withAuthor) as any}
           comments={comments.filter((c) => c.status !== 'approved').map(withAuthorC) as any}
           profiles={profiles}
           onClose={closeView}
