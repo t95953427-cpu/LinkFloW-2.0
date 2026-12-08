@@ -107,8 +107,8 @@ export default function App() {
           else db_api.updateComment(post.id, { status: 'approved', mod_verdict: 'ok', mod_checked_at: checkedAt });
         } else {
           // ИИ не удаляет сам: пост остаётся скрытым «На проверке» и уходит в Админку
-          if (isThread) db_api.updateThread(post.id, { status: 'pending', mod_verdict: verdict, mod_checked_at: checkedAt });
-          else db_api.updateComment(post.id, { status: 'pending', mod_verdict: verdict, mod_checked_at: checkedAt });
+          if (isThread) db_api.updateThread(post.id, { status: 'pending', mod_verdict: verdict as any, mod_checked_at: checkedAt });
+          else db_api.updateComment(post.id, { status: 'pending', mod_verdict: verdict as any, mod_checked_at: checkedAt });
           const author = db_api.all().users.find((u) => u.id === post.author_id);
           if (author) {
             const themeName = isThread ? (post as Thread).title : 'ваш комментарий';

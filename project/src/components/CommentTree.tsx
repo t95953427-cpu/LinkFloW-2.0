@@ -24,7 +24,7 @@ function BranchArrow({ highlighted, dimmed }: { highlighted: boolean; dimmed: bo
         stroke={color}
         strokeWidth="2"
         strokeLinecap="round"
-        className="transition-colors"
+        className="transition-colors arrow-glow"
       />
       <path d="M13 13.5 L19 18 L13 22.5 Z" fill={color} className="transition-colors" />
     </svg>
@@ -181,12 +181,15 @@ function CommentNode({
       </div>
 
       {collapsed && childCount > 0 ? (
-        <button className="ml-4 mt-1.5 chip px-3 py-1 text-xs" onClick={() => setCollapsed(false)}>
+        <button className="ml-4 mt-1.5 chip px-3 py-1 text-xs active:scale-95" onClick={() => setCollapsed(false)}>
           Развернуть ветку ({childCount} {plural(childCount)})
         </button>
       ) : (
         replies.length > 0 && (
-          <div className="flex flex-col gap-2 mt-2" style={{ paddingLeft: 'min(18px, 14px)' }}>
+          <div
+            className={`flex flex-col gap-2 mt-2 branch-collapse ${collapsed ? 'branch-hidden' : 'branch-shown'}`}
+            style={{ paddingLeft: 'min(18px, 14px)' }}
+          >
             {replies.map((r) => (
               <CommentNode
                 key={r.id}

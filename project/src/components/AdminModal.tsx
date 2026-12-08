@@ -221,7 +221,7 @@ function QueueSection({ threads, comments, reports, profiles, checkingId, onAppr
         />
       ))}
       {reports.map((r) => (
-        <ReportCard key={r.id} report={r} profiles={profiles} onResolve={onResolveReport} />
+        <ReportCard key={r.id} report={r} profiles={profiles} onResolve={() => onResolveReport(r.id)} />
       ))}
     </>
   );

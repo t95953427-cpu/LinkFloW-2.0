@@ -74,6 +74,8 @@ export function ReplyModal({ thread, parent, onClose }: Props) {
       body: body.trim(),
       image,
       status: 'pending',
+      mod_verdict: null,
+      mod_checked_at: null,
     });
     // XP за ответ
     db_api.addXp(profile.id, 10);
